@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playwright BDD Studio — Video &amp; Test Runner</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="studio-topbar">
+    <div class="brand-group">
+      <span class="brand-icon" aria-hidden="true">🎬</span>
+      <div>
+        <h1 class="brand-title">Playwright BDD Studio</h1>
+        <p id="project-subtitle" class="brand-subtitle">Cargando proyecto…</p>
+      </div>
+    </div>
+    <div class="topbar-badges">
+      <span id="ffmpeg-badge" class="status-pill">FFmpeg</span>
+      <span id="catalog-stats-pill" class="status-pill">0 escenarios</span>
+      <button type="button" id="open-purposes-btn" class="btn btn-secondary btn-sm">
+        + Propósitos
+      </button>
+    </div>
+  </header>
+
+  <div class="studio-shell">
+    <!-- Left Sidebar: Scenario Explorer -->
+    <aside class="sidebar" aria-label="Explorador de escenarios">
+      <div class="sidebar-controls">
+        <label class="sr-only" for="scenario-search">Buscar escenarios</label>
+        <input id="scenario-search" type="search" placeholder="Buscar escenario, paso o @TC-…">
+
+        <div id="role-filter-pills" class="role-pills" aria-label="Filtrar por rol"></div>
+
+        <div class="sidebar-filter-row">
+          <label class="sr-only" for="tag-filter-select">Filtrar por etiqueta</label>
+          <select id="tag-filter-select">
+            <option value="">Todas las etiquetas</option>
+          </select>
+          <label class="inline-check">
+            <input id="show-ignored-chk" type="checkbox">
+            <span>Mostrar @ignore</span>
+          </label>
+        </div>
+
+        <div class="sidebar-selection-bar">
+          <span id="selected-count-label">0 seleccionados</span>
+          <div class="selection-actions">
+            <button type="button" id="select-visible-btn" class="btn-link">Todos</button>
+            <button type="button" id="clear-selection-btn" class="btn-link">Limpiar</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="catalog-tree" class="catalog-tree"></div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-panel">
+      <div class="tabs-root">
+        <div class="tablist" role="tablist" aria-label="Vistas del estudio">
+          <button type="button" id="tab-run" role="tab" aria-selected="true" data-tab="run">
+            🎬 Ejecutar y Grabar
+          </button>
+          <button type="button" id="tab-annotations" role="tab" aria-selected="false" data-tab="annotations">
+            ✍️ Textos Explicativos por Paso
+          </button>
+          <button type="button" id="tab-recordings" role="tab" aria-selected="false" data-tab="recordings">
+            📺 Grabaciones y Videos
+          </button>
+        </div>
+
+        <!-- TAB 1: Run & Record -->
+        <section id="panel-run" role="tabpanel" aria-labelledby="tab-run" tabindex="0">
+          <div class="panel-inner">
+            <div class="cards-grid-2">
+              <article class="card">
+                <h2>Propósito del video y subtítulos</h2>
+                <div class="field-group">
+                  <label for="run-purpose-select">Audiencia / propósito</label>
+                  <select id="run-purpose-select"></select>
+                  <p id="run-purpose-desc" class="field-hint"></p>
+                </div>
+
+                <div class="field-group">
+                  <label for="caption-layout-select">Diseño de textos en el MP4</label>
+                  <select id="caption-layout-select">
+                    <option value="bottom_bar">Barra inferior dedicada (no tapa la pantalla)</option>
+                    <option value="overlay">Tarjeta superpuesta (lower-third translúcida)</option>
+                  </select>
+                </div>
+
+                <div class="checks-stack">
+                  <label class="inline-check">
+                    <input id="opt-record-video" type="checkbox" checked>
+                    <span>Grabar video del escenario</span>
+                  </label>
+                  <label class="inline-check">
+                    <input id="opt-burn-captions" type="checkbox" checked>
+                    <span>Incrustar textos explicativos en MP4 (Burn-in)</span>
+                  </label>
+                  <label class="inline-check">
+                    <input id="opt-headed" type="checkbox">
+                    <span>Modo visible (--headed) <small id="headed-note" class="muted"></small></span>
+                  </label>
+                  <label class="inline-check">
+                    <input id="opt-include-ignored" type="checkbox">
+                    <span>Forzar ejecución de escenarios @ignore seleccionados</span>
+                  </label>
+                </div>
+              </article>
+
+              <article class="card">
+                <h2>Velocidad de ejecución</h2>
+                <div class="preset-row" role="group" aria-label="Ajustes rápidos de velocidad">
+                  <button type="button" class="preset-btn" data-preset="fast">⚡ Rápido CI</button>
+                  <button type="button" class="preset-btn" data-preset="qa_normal">🔍 Normal QA</button>
+                  <button type="button" class="preset-btn" data-preset="qa_training">🎓 Entrenamiento QA</button>
+                  <button type="button" class="preset-btn is-active" data-preset="end_user_manual">📖 Manual Usuario</button>
+                </div>
+
+                <div class="slider-field">
+                  <div class="slider-head">
+                    <label for="slider-slowmo">Retardo por acción Playwright (slow_mo)</label>
+                    <output id="out-slowmo" for="slider-slowmo">500 ms</output>
+                  </div>
+                  <input id="slider-slowmo" type="range" min="0" max="2000" step="50" value="500">
+                </div>
+
+                <div class="slider-field">
+                  <div class="slider-head">
+                    <label for="slider-pause">Pausa de lectura por paso</label>
+                    <output id="out-pause" for="slider-pause">1500 ms</output>
+                  </div>
+                  <input id="slider-pause" type="range" min="0" max="5000" step="100" value="1500">
+                </div>
+
+                <div class="slider-field">
+                  <div class="slider-head">
+                    <label for="slider-video-speed">Velocidad del video exportado</label>
+                    <output id="out-video-speed" for="slider-video-speed">1.0x</output>
+                  </div>
+                  <input id="slider-video-speed" type="range" min="0.5" max="1.5" step="0.1" value="1.0">
+                </div>
+              </article>
+            </div>
+
+            <div class="run-action-bar">
+              <button type="button" id="start-run-btn" class="btn btn-primary btn-lg">
+                ▶ Ejecutar y Grabar Seleccionados
+              </button>
+              <button type="button" id="stop-run-btn" class="btn btn-danger btn-lg" disabled>
+                ⏹ Detener
+              </button>
+              <span id="run-status-text" class="run-status-text">Listo para ejecutar.</span>
+            </div>
+
+            <div class="live-grid">
+              <article class="card live-preview-card">
+                <div class="card-head-row">
+                  <h2>Vista en vivo</h2>
+                  <span id="live-scenario-label" class="muted">Sin ejecución activa</span>
+                </div>
+                <div class="live-stage">
+                  <img id="live-frame-img" alt="Vista en vivo del navegador" hidden>
+                  <div id="live-frame-empty" class="live-empty">
+                    Selecciona uno o varios escenarios a la izquierda y pulsa
+                    <strong>Ejecutar y Grabar</strong>.
+                  </div>
+                </div>
+                <div id="live-caption-bar" class="live-caption-bar">
+                  <span id="live-caption-badge" class="caption-badge">MANUAL DE USUARIO</span>
+                  <div class="live-caption-texts">
+                    <strong id="live-caption-title">Aquí aparecerá el texto explicativo de cada paso</strong>
+                    <p id="live-caption-body">Ideal para generar manuales de usuario final y guías de entrenamiento QA.</p>
+                  </div>
+                </div>
+              </article>
+
+              <article class="card live-log-card">
+                <div class="card-head-row">
+                  <h2>Progreso paso a paso</h2>
+                  <span id="live-run-id" class="muted">—</span>
+                </div>
+                <ol id="live-steps-timeline" class="steps-timeline"></ol>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: Step Explanatory Texts Editor -->
+        <section id="panel-annotations" role="tabpanel" aria-labelledby="tab-annotations" hidden="until-found">
+          <div class="panel-inner">
+            <div class="card editor-header-card">
+              <div>
+                <p id="editor-scenario-tc" class="tc-label">Selecciona un escenario</p>
+                <h2 id="editor-scenario-title">Editor de textos explicativos por paso</h2>
+                <p id="editor-scenario-path" class="muted"></p>
+              </div>
+              <div class="editor-header-actions">
+                <label class="sr-only" for="editor-purpose-select">Propósito a editar</label>
+                <select id="editor-purpose-select"></select>
+                <button type="button" id="reset-draft-btn" class="btn btn-secondary btn-sm">
+                  Restaurar borrador
+                </button>
+                <button type="button" id="save-annotations-btn" class="btn btn-primary btn-sm">
+                  💾 Guardar textos
+                </button>
+                <button type="button" id="record-current-btn" class="btn btn-accent btn-sm">
+                  ▶ Grabar ahora
+                </button>
+              </div>
+            </div>
+
+            <div id="editor-feedback" class="feedback-banner" hidden></div>
+
+            <article class="card intro-editor-card">
+              <h3>Introducción opcional del video</h3>
+              <div class="cards-grid-2">
+                <div class="field-group">
+                  <label for="editor-intro-title">Título de portada</label>
+                  <input id="editor-intro-title" type="text" placeholder="Ej: Cómo iniciar sesión en RutaPlan">
+                </div>
+                <div class="field-group">
+                  <label for="editor-intro-body">Objetivo del flujo</label>
+                  <input id="editor-intro-body" type="text" placeholder="Ej: En este tutorial verás el acceso con Google.">
+                </div>
+              </div>
+            </article>
+
+            <div id="editor-steps-list" class="editor-steps-list"></div>
+          </div>
+        </section>
+
+        <!-- TAB 3: Recordings & Video Player -->
+        <section id="panel-recordings" role="tabpanel" aria-labelledby="tab-recordings" hidden="until-found">
+          <div class="panel-inner">
+            <div class="recordings-layout">
+              <aside class="card runs-list-card">
+                <div class="card-head-row">
+                  <h2>Ejecuciones guardadas</h2>
+                  <button type="button" id="refresh-runs-btn" class="btn btn-secondary btn-sm">↻</button>
+                </div>
+                <div id="runs-list" class="runs-list"></div>
+              </aside>
+
+              <div class="player-column">
+                <article class="card player-card">
+                  <div class="card-head-row wrap">
+                    <div>
+                      <h2 id="player-title">Selecciona una grabación</h2>
+                      <p id="player-meta" class="muted">Reproduce videos MP4 con textos incrustados o vista interactiva WebM + WebVTT.</p>
+                    </div>
+                    <div class="player-mode-controls">
+                      <label class="sr-only" for="player-mode-select">Modo de reproducción</label>
+                      <select id="player-mode-select">
+                        <option value="mp4">MP4 con textos incrustados</option>
+                        <option value="interactive">WebM + Subtítulos WebVTT interactivos</option>
+                      </select>
+                      <label class="sr-only" for="player-purpose-select">Propósito de visualización</label>
+                      <select id="player-purpose-select"></select>
+                      <label class="sr-only" for="player-rate-select">Velocidad de reproducción</label>
+                      <select id="player-rate-select">
+                        <option value="0.5">0.5x</option>
+                        <option value="0.75">0.75x</option>
+                        <option value="1" selected>1x</option>
+                        <option value="1.25">1.25x</option>
+                        <option value="1.5">1.5x</option>
+                        <option value="2">2x</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="video-stage">
+                    <video id="studio-video" controls preload="metadata" playsinline></video>
+                    <div id="interactive-caption-bar" class="live-caption-bar" hidden>
+                      <span id="player-caption-badge" class="caption-badge">MANUAL DE USUARIO</span>
+                      <div class="live-caption-texts">
+                        <strong id="player-caption-title"></strong>
+                        <p id="player-caption-body"></p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="export-bar">
+                    <button type="button" id="reexport-mp4-btn" class="btn btn-primary btn-sm" disabled>
+                      🔄 Renderizar MP4 con textos actuales
+                    </button>
+                    <a id="download-mp4-link" class="btn btn-secondary btn-sm" download hidden>Descargar MP4</a>
+                    <a id="download-vtt-link" class="btn btn-secondary btn-sm" download hidden>Descargar WebVTT</a>
+                    <a id="download-webm-link" class="btn btn-secondary btn-sm" download hidden>Descargar raw</a>
+                    <span id="export-status-text" class="muted"></span>
+                  </div>
+                </article>
+
+                <article class="card">
+                  <h2>Capítulos por paso (clic para saltar)</h2>
+                  <div id="player-chapters-list" class="chapters-grid"></div>
+                </article>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Native Modal Dialog for Purpose Profiles -->
+  <dialog id="purposes-dialog" closedby="any" aria-labelledby="purposes-dialog-title">
+    <div class="dialog-header">
+      <h1 id="purposes-dialog-title">Propósitos de explicación</h1>
+      <form method="dialog">
+        <button type="submit" class="btn btn-secondary btn-sm" aria-label="Cerrar">✕</button>
+      </form>
+    </div>
+
+    <div id="purposes-list" class="purposes-list"></div>
+
+    <form id="new-purpose-form" class="new-purpose-form">
+      <h3>Crear nuevo propósito personalizado</h3>
+      <div class="cards-grid-2">
+        <div class="field-group">
+          <label for="purpose-id-input">ID (minúsculas, guiones)</label>
+          <input id="purpose-id-input" type="text" required pattern="[a-z0-9][a-z0-9_-]{0,48}" placeholder="soporte_nivel1">
+        </div>
+        <div class="field-group">
+          <label for="purpose-label-input">Nombre visible</label>
+          <input id="purpose-label-input" type="text" required placeholder="Soporte Nivel 1">
+        </div>
+        <div class="field-group">
+          <label for="purpose-badge-input">Texto del distintivo (badge)</label>
+          <input id="purpose-badge-input" type="text" required placeholder="SOPORTE N1">
+        </div>
+        <div class="field-group">
+          <label for="purpose-color-input">Color de acento</label>
+          <input id="purpose-color-input" type="color" value="#38bdf8">
+        </div>
+      </div>
+      <div class="field-group">
+        <label for="purpose-desc-input">Descripción</label>
+        <input id="purpose-desc-input" type="text" placeholder="Explica mensajes de error frecuentes para mesa de ayuda.">
+      </div>
+      <div class="dialog-actions">
+        <button type="submit" class="btn btn-primary btn-sm">Agregar propósito</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

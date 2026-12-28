@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling>=1.21.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pw-bdd-studio"
+version = "0.1.0"
+description = "Reusable Web Studio to select, control speed, run, video-record, and annotate pytest-bdd + Playwright scenarios for User Manuals and QA Training."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.30.0",
+    "pydantic>=2.7.0",
+    "pytest>=8.0.0",
+    "pytest-bdd>=8.0.0",
+    "playwright>=1.45.0",
+    "pillow>=10.0.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/gerosalesc/pw-bdd-studio"
+Repository = "https://github.com/gerosalesc/pw-bdd-studio"
+
+[project.scripts]
+pw-bdd-studio = "pw_bdd_studio.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pw_bdd_studio"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/pw_bdd_studio", "README.md", "pyproject.toml"]
